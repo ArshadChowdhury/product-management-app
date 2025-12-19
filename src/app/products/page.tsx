@@ -40,6 +40,7 @@ export default function ProductsPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
 
+  const [isAILoading, setIsAILoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const debouncedSearch = useDebounce(searchTerm, 500);
   const [selectedCategory, setSelectedCategory] = useState("all");
@@ -83,6 +84,42 @@ export default function ProductsPage() {
 
   const products = data?.data || [];
   const totalPages = Math.ceil((data?.count || 0) / ITEMS_PER_PAGE);
+
+  const handleGenerateDescription = async (prompt) => {
+    // 1. Show loading state
+    setIsAILoading(true);
+
+    try {
+      // 2. Call your secure Next.js API route, not the external Gemini API directly
+      const response = await fetch("/api/ai/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ prompt }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to generate content from AI");
+      }
+
+      const data = await response.json();
+
+      // 3. Use the generated text (e.g., set it to a state variable)
+      const generatedText = data.text;
+      console.log("AI Response:", generatedText);
+    } catch (error) {
+      console.error("AI Generation Error:", error);
+    } finally {
+      setIsAILoading(false);
+    }
+  };
+
+  useEffect(() => {
+    handleGenerateDescription(
+      "Which AI model are you and how can you help me with my tasks ?"
+    );
+  }, []);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
